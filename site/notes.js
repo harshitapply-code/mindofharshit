@@ -1,10 +1,23 @@
 // Every quote on the site, grouped by where it came from.
 // `at` is its place on the journey. Lanterns get theirs automatically, so a new quote is one new line.
-export const LANTERNS = 2, STEP = .1;
+export const LANTERNS = 2, STEP = .08;
 export const sources = [
   { name: 'My civil services years', by: 'Advice I was given', quotes: [{ text: 'The external environment is unpredictable. Always keep your internal environment constant.', at: 1.03 }] },
   { name: 'Learned Excellence', by: 'Eric Potterat and Alan Eagle', quotes: [{ text: 'Life is a house built on six pillars.', at: 1.65 }] },
   { name: 'Psycho-Cybernetics 365', by: 'Maxwell Maltz and Matt Furey', lanterns: true, quotes: [
+    'A bad habit isn’t one mistake. It’s a loop.',
+    'You can’t forgive others if you won’t forgive yourself.',
+    'You make mistakes. Mistakes don’t make you.',
+    'When a child falls, we say “he fell.” Never “he’s a faller.”',
+    'Thicker skin, not a shell.',
+    'Smile, not just with your face, but with your eyes, your mind, your heart.',
+    'Not everyone will like the real you. That’s fine.',
+    'How would your life change if you said YES more than NO?',
+    'Look people in the eye and smile first. Say hello first.',
+    'Not all negative feedback deserves your attention.',
+    'Negative feedback doesn’t say “stop.”',
+    'Put the spotlight on the work, not on yourself.',
+    'The best coaches give you one tip and walk away.',
     'You don’t have a confidence problem. You have a starting problem.',
     'Answer what matters. Let the rest wait.',
     'Give yourself the first and last hour of the day.',

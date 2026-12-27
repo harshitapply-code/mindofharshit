@@ -146,7 +146,7 @@ function thud() { if (!snd?.on) return; const { x, out } = snd, o = x.createOsci
 
 // ---- scroll
 const J = $('#journey'), says = [['#s0', -1, 0, .1, .17], ['#s3', .86, .94, 1.08, 1.13], ['#s4', 1.46, 1.55, 1.72, 1.77],
-  ...lanterns.map((q, i) => ['#lantern-' + i, q.at - .045, q.at - .02, i === lanterns.length - 1 ? 8 : q.at + .035, i === lanterns.length - 1 ? 9 : q.at + .055])].map(([e, ...r]) => [$(e), r]);
+  ...lanterns.map((q, i) => ['#lantern-' + i, q.at - .45 * STEP, q.at - .2 * STEP, i === lanterns.length - 1 ? 8 : q.at + .35 * STEP, i === lanterns.length - 1 ? 9 : q.at + .55 * STEP])].map(([e, ...r]) => [$(e), r]);
 let world;
 function scroll() { const len = J.offsetHeight - innerHeight; progress = clamp(scrollY / len) * END; const was = past; past = scrollY > len + innerHeight * .9; if (was !== past) level();
   for (const [e, [a, b, c, d]] of says) { const o = clamp((progress - a) / (b - a)) * (1 - clamp((progress - c) / (d - c))); e.style.opacity = o; e.style.visibility = o > .01 ? 'visible' : 'hidden'; }
