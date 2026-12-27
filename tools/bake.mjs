@@ -42,15 +42,24 @@ for(let it=0;it<90;it++){const h=H1,T=1.28*cell;for(let j=1;j<N-1;j++)for(let i=
 const at=(f,x,z)=>{const i=cl(Math.round((x/W+.5)*(N-1)),0,N-1),j=cl(Math.round((z/W+.5)*(N-1)),0,N-1);return f[j*N+i]};
 // find a home: a gentle slope looking across a valley at a tall sunlit peak
 const sun=[-.72,.36,.6],sl=Math.hypot(...sun).valueOf();sun.forEach((v,i)=>sun[i]=v/sl);
-let best={s:-1e9};
-for(let n=0;n<30000;n++){const x=(rnd()-.5)*100,z=(rnd()-.5)*140,y=at(H1,x,z);if(y<8||y>17)continue;
+const findHome=(others,tries)=>{let best={s:-1e9};
+for(let n=0;n<tries;n++){const x=(rnd()-.5)*100,z=(rnd()-.5)*140,y=at(H1,x,z);if(y<8||y>17)continue;
+ if(others.length&&!others.every(o=>{const d=Math.hypot(o.x-x,o.z-z);return d>24&&d<52}))continue;
  const sl=Math.hypot(at(H1,x+2,z)-at(H1,x-2,z),at(H1,x,z+2)-at(H1,x,z-2))/4;if(sl>.75)continue;
  for(let t=0;t<16;t++){const an=t/16*6.283,dx=Math.cos(an),dz=Math.sin(an);const lit=-(dx*sun[0]+dz*sun[2]);if(lit<.15)continue;
   let top=0,near=0;for(let d=4;d<64;d+=2)for(const o of[-.22,0,.22]){const e=(at(H1,x+(dx-dz*o)*d,z+(dz+dx*o)*d)-y-1)/d;if(d<16)near=Math.max(near,e);else top=Math.max(top,e)}
   let back=-1;for(let d=8;d<40;d+=3)back=Math.max(back,(at(H1,x-dx*d,z-dz*d)-y-2)/d-.22);let cam=0;for(let d=2;d<16;d+=2)cam=Math.max(cam,at(H1,x-dx*d,z-dz*d)-y-.5-d*.1);
   const s=Math.min(top,.62)*5-Math.max(0,near-.12)*7-cam*3-Math.max(0,back)*3-sl*.8+lit*.4;if(s>best.s)best={s,x,y,z,dx,dz,top,near,cam,sl}}}
-for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i/(N-1)-.5)*W,z=(j/(N-1)-.5)*W,d=Math.hypot(x-best.x,z-best.z);if(d<8)H1[j*N+i]=mix(best.y+.12*noise(x,z),H1[j*N+i],ss(1.8,8,d))}
-console.log(best);
+return best};
+const level=(best,r)=>{for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i/(N-1)-.5)*W,z=(j/(N-1)-.5)*W,d=Math.hypot(x-best.x,z-best.z);if(d<8)H1[j*N+i]=mix(best.y+.12*noise(x,z),H1[j*N+i],ss(r,8,d))}};
+const homes=[findHome([],30000)];level(homes[0],1.8);
+homes.push(findHome([homes[0]],60000));level(homes[1],2.8);console.log(homes);
+// the easiest walk between them, by Dijkstra on a one-unit grid
+const trail=(()=>{const g=W,id=(x,z)=>z*g+x,cost=new Float64Array(g*g).fill(1e18),from=new Int32Array(g*g).fill(-1),done=new Uint8Array(g*g),c=h=>[Math.round(h.x+W/2),Math.round(h.z+W/2)],a=c(homes[0]),b=c(homes[1]),q=[[0,id(...a)]];cost[q[0][1]]=0;
+ while(q.length){let m=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[m][0])m=i;const [d,k]=q[m];q[m]=q[q.length-1];q.pop();if(done[k])continue;done[k]=1;if(k===id(...b))break;const x=k%g,z=k/g|0;
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const X=x+i,Z=z+j;if((!i&&!j)||X<1||Z<1||X>=g-1||Z>=g-1)continue;const l=Math.hypot(i,j),s=Math.abs(at(H1,X-W/2,Z-W/2)-at(H1,x-W/2,z-W/2))/l,n=d+l*(1+14*s*s);if(n<cost[id(X,Z)]){cost[id(X,Z)]=n;from[id(X,Z)]=k;q.push([n,id(X,Z)])}}}
+ let p=[];for(let k=id(...b);k>=0;k=from[k])p.push([k%g-W/2,(k/g|0)-W/2]);p.reverse();
+ for(let n=0;n<3;n++)p=p.map((v,i)=>i&&i<p.length-1?[0,1].map(d=>(p[i-1][d]+v[d]*2+p[i+1][d])/4):v);return p.map(v=>v.map(n=>+n.toFixed(2)))})();
 // baked sunlight and hollows
 const sh=new Float32Array(N*N),ao=new Float32Array(N*N),b1=blur(H1,N,7),b2=blur(H1,N,22);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let m=1;const hx=sun[0]/cell,hz=sun[2]/cell;for(let t=.5;t<60;t+=.35+t*.03){const a=Math.round(i+hx*t),b=Math.round(j+hz*t);if(a<0||b<0||a>=N||b>=N)break;m=Math.min(m,.5+(H1[k]+sun[1]*t-H1[b*N+a])*3/(1+t*.25));if(m<=0)break}
@@ -61,5 +70,5 @@ function png(file,n,px){const raw=Buffer.alloc(n*(n*3+1));for(let y=0;y<n;y++){r
  const h=Buffer.alloc(13);h.writeUInt32BE(n);h.writeUInt32BE(n,4);h[8]=8;h[9]=2;fs.writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',h),ch('IDAT',zlib.deflateSync(raw,{level:9})),ch('IEND',Buffer.alloc(0))]))}
 const enc=(H,B)=>{const p=new Uint8Array(N*N*3);for(let k=0;k<N*N;k++){const v=Math.round(cl((H[k]+10)/70)*16383)<<2;p[k*3]=v>>8;p[k*3+1]=v&255;p[k*3+2]=B[k]*255}return p};
 png('site/brain.png',N,enc(H0,ao));png('site/peaks.png',N,enc(H1,shb));
-fs.writeFileSync('site/place.js','// written by tools/bake.mjs\nexport const place='+JSON.stringify({x:best.x,y:best.y,z:best.z,dx:best.dx,dz:best.dz,sun})+';\n');
+fs.writeFileSync('site/place.js','// written by tools/bake.mjs\nexport const sun='+JSON.stringify(sun)+';\nexport const homes='+JSON.stringify(homes.map(({x,y,z,dx,dz})=>({x,y,z,dx,dz})))+';\nexport const trail='+JSON.stringify(trail)+';\n');
 console.log('max',H0.reduce((a,b)=>Math.max(a,b)),H1.reduce((a,b)=>Math.max(a,b)));

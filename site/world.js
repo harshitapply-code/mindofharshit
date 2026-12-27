@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import { place } from './place.js';
+import { homes, sun, trail } from './place.js';
+const place = homes[0], place2 = homes[1];
 
 const W = 240, N = 1024;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -59,10 +60,11 @@ export async function createWorld(canvas, { still = false } = {}) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .1, 1400);
   const [brain, peaks] = await Promise.all([readLand('./brain.png'), readLand('./peaks.png')]);
 
-  const S = new THREE.Vector3(...place.sun), w0 = weathers[0];
+  const S = new THREE.Vector3(...sun), w0 = weathers[0];
   const U = { uTop: { value: rgb(w0.top) }, uLow: { value: rgb(w0.low) }, uSun: { value: rgb(w0.sun) }, uShade: { value: rgb(w0.shade) }, uSunDir: { value: S },
     uFog: { value: w0.fog }, uTime: { value: 0 }, uMorph: { value: 0 }, uWind: { value: w0.wind }, uSnow: { value: w0.snow }, uVeil: { value: 0 }, uPx: { value: 1 }, uAspect: { value: 1 } };
   const H = new THREE.Vector3(place.x, place.y, place.z), D = new THREE.Vector3(place.dx, 0, place.dz), R = new THREE.Vector3(-place.dz, 0, place.dx);
+  const H2 = new THREE.Vector3(place2.x, place2.y, place2.z), D2 = new THREE.Vector3(place2.dx, 0, place2.dz), R2 = new THREE.Vector3(-place2.dz, 0, place2.dx);
   const mat = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...o.uniforms }, vertexShader, fragmentShader: 'precision highp float;' + fragmentShader, ...o, ...(o.uniforms ? { uniforms: { ...U, ...o.uniforms } } : {}) });
 
   // ---- the land: one mesh, two shapes
@@ -75,7 +77,7 @@ export async function createWorld(canvas, { still = false } = {}) {
       if (i < n - 1 && j < n - 1) { idx.set([k, k + n, k + 1, k + 1, k + n, k + n + 1], q); q += 6; } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('h1', new THREE.BufferAttribute(h1, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = mat(`attribute float h1;uniform float uMorph;varying vec3 wp;varying float hb;void main(){vec3 p=position;hb=p.y;p.y=mix(p.y,h1,uMorph);wp=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      NOISE + AIR + `uniform sampler2D tA,tB;uniform vec3 uHome;varying vec3 wp;varying float hb;
+      NOISE + AIR + `uniform sampler2D tA,tB;uniform vec3 uHome,uHome2;varying vec3 wp;varying float hb;
       void main(){vec2 uv=wp.xz/${W}.+.5;vec4 a=texture2D(tA,uv),b=texture2D(tB,uv);vec2 na=a.xy*2.-1.,nb=b.xy*2.-1.;
        float g=fbm(wp.xz*2.3),g2=vn(wp.xz*9.);
        // brain: soft, lit from within the folds
@@ -93,12 +95,12 @@ export async function createWorld(canvas, { still = false } = {}) {
        vec3 low=mix(vec3(.35,.36,.27),vec3(.60,.53,.36),g*.7+g2*.3);
        vec3 alb=mix(mix(low,rock,smoothstep(.86,.70,n1.y+(g-.5)*.1)),vec3(1.,.97,.96),snowy);
        vec3 c1=alb*(uShade*(.62+.72*ao)+uSun*lit*1.02);
-       float hd=length(wp.xz-uHome.xz);c1+=alb*vec3(1.,.5,.16)*.6*exp(-hd*hd*.13);c1=mix(c1,1.-exp(-c1*1.25)*.62,smoothstep(.55,1.15,c1));
+       float hd=min(length(wp.xz-uHome.xz),length(wp.xz-uHome2.xz));c1+=alb*vec3(1.,.5,.16)*.6*exp(-hd*hd*.13);c1=mix(c1,1.-exp(-c1*1.25)*.62,smoothstep(.55,1.15,c1));
        vec3 c=mix(c0,c1,smoothstep(.25,.75,uMorph));
        float mist=fbm(wp.xz*.045+vec2(uTime*.012,0.));
        c=mix(c,mix(uLow,vec3(1.),.32),(1.-uMorph)*smoothstep(9.,-1.,hb+(mist-.5)*13.));
        gl_FragColor=vec4(air(c,wp),1.);}`,
-      { uniforms: { tA: { value: normals(brain.h, brain.b) }, tB: { value: normals(peaks.h, peaks.b) }, uHome: { value: H } } });
+      { uniforms: { tA: { value: normals(brain.h, brain.b) }, tB: { value: normals(peaks.h, peaks.b) }, uHome: { value: H }, uHome2: { value: H2 } } });
     const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; scene.add(mesh); }
 
   // ---- sky and the sea of cloud
@@ -118,8 +120,8 @@ export async function createWorld(canvas, { still = false } = {}) {
       p=instanceMatrix*p;k=mat3(instanceMatrix)*k;c*=.75+.5*fract(instanceMatrix[3].x*7.3);
     #endif
     p=modelMatrix*p;n=normalize(mat3(modelMatrix)*k);wp=p.xyz;e=glow;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    AIR + `uniform vec3 uHome;varying vec3 wp,c,n;varying float e;void main(){vec3 k=normalize(n);vec3 col=c*(uShade*(.75+.35*k.y)+uSun*max(dot(k,uSunDir),0.)*1.05);
-    float hd=length(wp-uHome);col+=c*vec3(1.,.5,.16)*exp(-hd*hd*.12)*.35;gl_FragColor=vec4(mix(air(col,wp),mix(vec3(1.,.66,.24),vec3(1.,.9,.62),.5+.5*sin(wp.y*9.)),e),1.);}`, { uniforms: { uHome: { value: H } }, side: THREE.DoubleSide });
+    AIR + `uniform vec3 uHome,uHome2;varying vec3 wp,c,n;varying float e;void main(){vec3 k=normalize(n);vec3 col=c*(uShade*(.75+.35*k.y)+uSun*max(dot(k,uSunDir),0.)*1.05);
+    float hd=min(length(wp-uHome),length(wp-uHome2));col+=c*vec3(1.,.5,.16)*exp(-hd*hd*.12)*.35;gl_FragColor=vec4(mix(air(col,wp),mix(vec3(1.,.66,.24),vec3(1.,.9,.62),.5+.5*sin(wp.y*9.)),e),1.);}`, { uniforms: { uHome: { value: H }, uHome2: { value: H2 } }, side: THREE.DoubleSide });
   const paint = (g, hex, glow = 0) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = rgb(hex), t = new Float32Array(n * 3), e = new Float32Array(n).fill(glow); for (let i = 0; i < n; i++) t.set([c.x, c.y, c.z], i * 3); g.setAttribute('tint', new THREE.BufferAttribute(t, 3)); g.setAttribute('glow', new THREE.BufferAttribute(e, 1)); g.deleteAttribute('uv'); g.computeVertexNormals(); return g; };
   const join = gs => { const o = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['tint', 3], ['glow', 1]]) { const a = new Float32Array(gs.reduce((n, g) => n + g.attributes[k].array.length, 0)); let q = 0; for (const g of gs) { a.set(g.attributes[k].array, q); q += g.attributes[k].array.length; } o.setAttribute(k, new THREE.BufferAttribute(a, s)); } return o; };
   const box = (w, h, d, x, y, z, c, e) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c, e);
@@ -139,27 +141,58 @@ export async function createWorld(canvas, { still = false } = {}) {
     p.push(box(.22, .6, .22, .6, 2.15, -.1, 0xa08b83));
     for (let i = 0; i < 16; i++) { const a = i / 16 * 4.4 + 1.95, r = 2.35; p.push(paint(new THREE.DodecahedronGeometry(.17 + (i * 7 % 5) * .02).scale(1.3, .8, 1).translate(Math.cos(a) * r, .05, Math.sin(a) * r), 0x9a8780)); } // garden wall
     const m = new THREE.Mesh(join(p), solid); house.add(m); house.position.copy(H); house.position.y += .1; house.rotation.y = Math.atan2(-D.x, -D.z) + .5; house.scale.setScalar(.82); scene.add(house); }
+  // ---- the second house: a room held up by six pillars on one foundation
+  const pillars = (() => {
+    const group = new THREE.Group(), part = gs => new THREE.Mesh(join(gs), solid), X = i => (i - 2.5) * .5, TALL = 1.15, BASE = .34;
+    const strong = [], weak = [], room = [];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) strong.push(box(.4, .19, 1.9, -1.64 + i * .4 + (r ? .05 : 0), .02 + r * .2, 0, (i + r) % 3 ? 0xb39d95 : 0x94817c));
+    strong.push(box(3.5, .06, 1.95, 0, .31, 0, 0xcdbab0));
+    for (let i = 0; i < 6; i++) { const g = new THREE.BoxGeometry(.4, .1, 1.3 - (i % 3) * .2); g.rotateZ((i % 2 ? 1 : -1) * .09); g.rotateY((i * 37 % 10 - 5) * .03); weak.push(paint(g.translate(X(i), .27, 0), i % 2 ? 0x8a7772 : 0x74635f)); }
+    room.push(box(3.3, .12, 1.7, 0, 0, 0, 0x6b4436), box(2.9, .8, 1.3, 0, .46, 0, 0xf0ddc8));
+    for (let i = 0; i < 13; i++) room.push(box(.035, .24, .035, -1.56 + i * .26, .17, .81, 0x7d4a37)); room.push(box(3.2, .04, .05, 0, .3, .81, 0x7d4a37));
+    for (const x of [-1, -.35, .35, 1]) room.push(box(.4, .46, .04, x, .5, .655, 0x74402f), box(.3, .36, .03, x, .5, .68, 0xffffff, 1), box(.025, .36, .03, x, .5, .695, 0x74402f), box(.3, .025, .03, x, .52, .695, 0x74402f));
+    room.push(box(.04, .34, .34, 1.455, .5, 0, 0xffffff, 1), box(.04, .34, .34, -1.455, .5, 0, 0xffffff, 1));
+    const tri = new THREE.Shape([new THREE.Vector2(-.8, 0), new THREE.Vector2(.8, 0), new THREE.Vector2(0, .62)]);
+    room.push(paint(new THREE.ExtrudeGeometry(tri, { depth: 2.86, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-1.43, .86, 0), 0xe3cdb8));
+    for (const s of [1, -1]) room.push(paint(new THREE.BoxGeometry(3.5, .07, 1.2).rotateX(s * .66).translate(0, 1.18, s * .45), 0x6d5a6b), paint(new THREE.BoxGeometry(3.46, .06, 1.06).rotateX(s * .66).translate(0, 1.24, s * .42), 0xf6eef0));
+    const top = part(room), sm = part(strong), wm = part(weak); group.add(top, sm, wm);
+    // each pillar is a front and a back post, split in two so that it can break
+    const posts = Array.from({ length: 6 }, (_, i) => { const g = new THREE.Group(), h = TALL / 2, mk = up => part([.62, -.62].flatMap(z => [paint(new THREE.CylinderGeometry(.085, .095, h, 9).translate(0, h / 2, z), 0xb5674a), box(.26, .07, .26, 0, up ? h - .03 : .03, z, 0xe0b48c)])); const lo = mk(0), hi = mk(1); hi.position.y = h; g.add(lo, hi); g.position.set(X(i), BASE, 0); group.add(g); return { g, lo, hi, k: 0 }; });
+    const st = { broken: Array(6).fill(false), firm: true, fall: 0, firmness: 1, tilt: 0, sag: 0 };
+    group.position.copy(H2); group.position.y += .08; group.rotation.y = Math.atan2(-D2.x, -D2.z) + .3; group.scale.setScalar(.8); scene.add(group);
+    return { group, top, st, down: () => st.broken.filter(Boolean).length > (st.firm ? 2 : 0),
+      step(dt) { const down = this.down(), e = (v, to, r) => still ? to : v + (to - v) * (1 - Math.exp(-dt * r));
+        // falling speeds up, rebuilding is gentle
+        st.fall = still ? +down : down ? Math.min(1, st.fall + dt * (.35 + st.fall * 3.4)) : e(st.fall, 0, 2.6); st.firmness = e(st.firmness, +st.firm, 4);
+        const n = st.broken.filter(Boolean).length, lean = st.broken.reduce((s, b, i) => s + (b ? X(i) : 0), 0);
+        st.tilt = e(st.tilt, down ? (lean > 0 ? -.13 : .13) : -lean * .028, down ? 5 : 3); st.sag = e(st.sag, down ? 0 : n * .02, 4);
+        const f = st.fall, base = BASE - (1 - st.firmness) * .06;
+        top.position.y = lerp(base + TALL + .05 - st.sag, .56, f); top.position.z = f * .16; top.rotation.z = st.tilt; top.rotation.x = f * .07;
+        sm.scale.setScalar(Math.max(.001, st.firmness)); wm.scale.setScalar(Math.max(.001, 1 - st.firmness)); sm.visible = st.firmness > .02; wm.visible = st.firmness < .98;
+        posts.forEach((p, i) => { p.k = e(p.k, +st.broken[i], 6); const s = i % 2 ? 1 : -1, k = p.k * (1 - f); p.g.position.y = base; p.g.scale.y = 1 - f * .1;
+          p.lo.rotation.z = s * (k * .2 + f * 1.15); p.hi.rotation.z = -s * (k * .36 + f * 1.4); p.hi.position.set(-s * k * .11 + s * f * .3, lerp(TALL / 2, .04, f) - k * .03, f * (i % 3) * .3); }); } };
+  })();
   { const t = join([[.62, 1.1, .75, 0x4f5a45], [.48, .95, 1.3, 0x5b674d], [.32, .8, 1.8, 0x6a7657]].map(([r, h, y, c]) => paint(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), c)).concat(paint(new THREE.CylinderGeometry(.07, .1, .5, 5).translate(0, .2, 0), 0x5e4038)));
-    const max = small ? 900 : 2200, m = new THREE.InstancedMesh(t, solid, max), o = new THREE.Object3D(); let k = 0, seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 40000 && k < max; i++) { const d = 3.1 + r() ** 1.7 * 55, a = r() * 6.283, x = H.x + Math.cos(a) * d, z = H.z + Math.sin(a) * d, y = sample(peaks.h, x, z);
-      const rel = (x - H.x) * D.x + (z - H.z) * D.z, side = Math.abs((x - H.x) * R.x + (z - H.z) * R.z);
+    const max = small ? 1300 : 3000, m = new THREE.InstancedMesh(t, solid, max), o = new THREE.Object3D(); let k = 0, seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 40000 && k < max; i++) { const two = i % 5 > 2, h = two ? H2 : H, d = 3.1 + r() ** 1.7 * 55, a = r() * 6.283, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d, y = sample(peaks.h, x, z);
+      if ([[H, D, R], [H2, D2, R2]].some(([h, D, R]) => { const rel = (x - h.x) * D.x + (z - h.z) * D.z, side = Math.abs((x - h.x) * R.x + (z - h.z) * R.z); return Math.hypot(x - h.x, z - h.z) < 3.1 || (rel < 1 && rel > -16 && side < 3.4 - rel * .25); })) continue;
       const sl = Math.hypot(sample(peaks.h, x + .6, z) - sample(peaks.h, x - .6, z), sample(peaks.h, x, z + .6) - sample(peaks.h, x, z - .6)) / 1.2;
-      if (y < 5 || y > 14.5 || sl > 1.1 || (rel < 1 && side < 3.2 - rel * .25) || Math.sin(x * .55) + Math.cos(z * .6) + r() < .35) continue;
+      if (y < 5 || y > 14.5 || sl > 1.1 || Math.sin(x * .55) + Math.cos(z * .6) + r() < .35) continue;
       o.position.set(x, y - .1, z); o.scale.setScalar(.42 + r() * .5); o.rotation.y = r() * 6; o.updateMatrix(); m.setMatrixAt(k++, o.matrix); }
     m.count = k; m.frustumCulled = false; m.name = 'near'; scene.add(m); }
 
   // ---- lights, trails, smoke, snow: soft points
   const points = (pos, a, vs, fs, blending = THREE.AdditiveBlending) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 1));
     const m = new THREE.Points(g, mat('attribute float a;varying float v;uniform float uTime,uMorph,uPx,uWind,uSnow;' + vs, AIR + 'varying float v;uniform float uSnow;' + fs, { transparent: true, depthWrite: false, blending })); m.frustumCulled = false; scene.add(m); return m; };
-  const LAMP = [`void main(){vec4 p=viewMatrix*vec4(position,1.);v=a;gl_PointSize=min(uPx*a/-p.z,uPx*.5);gl_Position=projectionMatrix*p;}`,
+  const LAMP = [`void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=a;gl_PointSize=min(uPx*a/-p.z,uPx*.5);gl_Position=projectionMatrix*p;}`,
     `void main(){float r=length(gl_PointCoord-.5)*2.;float g=pow(max(1.-r,0.),2.6);gl_FragColor=vec4(vec3(1.,.62,.24)*g*(.8+.06*sin(uTime*2.+v*40.))*smoothstep(.55,.95,uMorph),1.);}`];
   { const pos = [], a = []; house.updateMatrixWorld(true);
     for (const [x, y, z, s] of [[-.62, 1.18, .8, 1], [0, 1.18, .8, 1], [.62, 1.18, .8, 1], [-.1, .4, .85, 1.3], [0, .9, 1, 3.4]]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(house.matrixWorld); pos.push(v.x, v.y, v.z); a.push(s); }
-    // two trails of lamps that follow the lie of the land away from the house
-    for (const s of [1, -1]) { let x = H.x + R.x * s * 1.5 + D.x * 1.4, z = H.z + R.z * s * 1.5 + D.z * 1.4, dx = D.x * .8 + R.x * s * .6, dz = D.z * .8 + R.z * s * .6;
-      for (let i = 0; i < 46; i++) { const e = .7, gx = sample(peaks.h, x + e, z) - sample(peaks.h, x - e, z), gz = sample(peaks.h, x, z + e) - sample(peaks.h, x, z - e), y = sample(peaks.h, x, z); let tx = -gz, tz = gx; if (tx * dx + tz * dz < 0) { tx = -tx; tz = -tz; } const l = Math.hypot(tx, tz) || 1, pull = (y - (H.y - .5)) * .12;
-        dx = dx * .72 + (tx / l - gx * pull) * .28 + D.x * .05; dz = dz * .72 + (tz / l - gz * pull) * .28 + D.z * .05; const q = Math.hypot(dx, dz); dx /= q; dz /= q; x += dx * .95; z += dz * .95; pos.push(x, sample(peaks.h, x, z) + .16, z); a.push(.42); } }
-    points(pos, a, ...LAMP); }
+    // the trail between two notes that belong together
+    for (let i = 2; i < trail.length - 3; i++) { const [x, z] = trail[i]; pos.push(x, sample(peaks.h, x, z) + .16, z); a.push(.46); }
+    points(pos, a, ...LAMP);
+    // these belong to the upper room, so they fall and rise with it
+    pillars.top.add(points([-1, .5, .85, -.35, .5, .85, .35, .5, .85, 1, .5, .85, 0, .1, 1], [1, 1, 1, 1, 3], ...LAMP)); }
   { const pos = [], a = [], c = new THREE.Vector3(.6, 2.5, -.1).applyMatrix4(house.matrixWorld); for (let i = 0; i < 26; i++) { pos.push(c.x, c.y, c.z); a.push(i / 26); }
     points(pos, a, `void main(){float t=fract(a+uTime*.045);vec3 q=position+vec3(t*t*1.8*uWind+sin(t*7.+uTime*.3)*.14*t,t*2.7,sin(t*5.+a*9.)*.16*t);vec4 p=viewMatrix*vec4(q,1.);v=t;gl_PointSize=min(uPx*(.2+t*1.1)/-p.z,uPx*.3);gl_Position=projectionMatrix*p;}`,
       `void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(uLow,vec3(1.),.35),smoothstep(1.,0.,r)*.2*smoothstep(0.,.12,v)*(1.-v)*smoothstep(.7,1.,uMorph));}`, THREE.NormalBlending); }
@@ -173,12 +206,14 @@ export async function createWorld(canvas, { still = false } = {}) {
       float a=clamp(uVeil*2.3-(1.-(n*.6+m*.4))*1.25*(1.4-uVeil*.7),0.,1.);gl_FragColor=vec4(mix(mix(uLow,uShade,.25),mix(uLow,vec3(1.),.6),smoothstep(.25,.75,n*.5+m*.5)),a);}`, { transparent: true, depthTest: false, depthWrite: false }));
     v.frustumCulled = false; v.renderOrder = 10; scene.add(v); }
 
-  // ---- camera journey, keyed to scroll 0..1
-  const at = (f, r, y) => { const x = H.x + D.x * f + R.x * r, z = H.z + D.z * f + R.z * r; return new THREE.Vector3(x, Math.max(H.y + y, sample(peaks.h, x, z) + .9), z); };
+  // ---- camera journey: 0 is the brain, 1 the first house, 1.6 the second
+  const near = (H, D, R) => (f, r, y) => { const x = H.x + D.x * f + R.x * r, z = H.z + D.z * f + R.z * r; return new THREE.Vector3(x, Math.max(H.y + y, sample(peaks.h, x, z) + .9), z); };
+  const at = near(H, D, R), at2 = near(H2, D2, R2);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const keys = [ // progress, position, target
     [0, V(0, 330, 128), V(0, 8, 0)], [.2, V(-6, 250, 120), V(-2, 8, 6)], [.4, V(H.x - 14, 78, H.z + 26), V(H.x, 8, H.z - 8)],
-    [.55, at(-38, 12, 23), at(0, 0, 4)], [.72, at(-21, 6, 8.5), at(8, 0, 4.5)], [.87, at(-9.5, 2.2, 2.7), at(4, 0, 2.6)], [1, at(-7.4, .6, 1.5), at(4, .2, 2.3)]];
+    [.55, at(-38, 12, 23), at(0, 0, 4)], [.72, at(-21, 6, 8.5), at(8, 0, 4.5)], [.87, at(-9.5, 2.2, 2.7), at(4, 0, 2.6)], [1, at(-7.4, .6, 1.5), at(4, .2, 2.3)], [1.08, at(-7.5, .75, 1.55), at(4, .25, 2.3)],
+    [1.24, at(-13, 3, 12), H.clone().lerp(H2, .55).setY(H.y + 1)], [1.4, at2(-19, 5, 7.5), at2(3, 0, 1.8)], [1.6, at2(-8.6, .4, 1.7), at2(4, .2, 2)], [1.7, at2(-8.4, .4, 1.6), at2(4, .2, 2)]];
   const curve = i => new THREE.CatmullRomCurve3(keys.map(k => k[i]), false, 'centripetal'), cp = curve(1), ct = curve(2), P = new THREE.Vector3(), T = new THREE.Vector3();
   let goal = 0, cur = 0, wi = 0, mx = 0, my = 0, sx = 0, sy = 0, vw = 0, vh = 0;
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === vw && h === vh) return; vw = w; vh = h; renderer.setSize(w, h, false); camera.aspect = w / h; U.uAspect.value = w / h; }
@@ -194,19 +229,21 @@ export async function createWorld(canvas, { still = false } = {}) {
     // leave room for words: picture sits right on wide screens, low on tall ones
     const wide = 1 - tall; camera.setViewOffset(vw, vh, -vw * .17 * wide * lerp(1, .8, 1 - far), -vh * .09 * tall * lerp(1, .9, 1 - far), vw, vh); camera.updateProjectionMatrix();
     U.uMorph.value = smooth(.32, .46, p); U.uVeil.value = smooth(.2, .37, p) * (1 - smooth(.41, .57, p));
-    scene.getObjectByName('near').visible = house.visible = U.uMorph.value > .9; U.uPx.value = vh * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
+    scene.getObjectByName('near').visible = house.visible = pillars.group.visible = U.uMorph.value > .9; U.uPx.value = vh * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
   function blendWeather(k) { const w = weathers[wi]; for (const [u, c] of [['uTop', w.top], ['uLow', w.low], ['uSun', w.sun], ['uShade', w.shade]]) U[u].value.lerp(rgb(c), k); for (const [u, c] of [['uFog', w.fog], ['uSnow', w.snow], ['uWind', w.wind]]) U[u].value = lerp(U[u].value, c, k); }
   let last = 0, slow = 0, count = 0, raf = 0, on = true;
-  function draw(dt) { resize(); U.uTime.value += still ? 0 : dt; const k = still ? 1 : 1 - Math.exp(-dt * 4.2); cur += (goal - cur) * k; sx += (mx - sx) * k * .5; sy += (my - sy) * k * .5; blendWeather(still ? 1 : 1 - Math.exp(-dt * 1.3)); pose(cur); renderer.render(scene, camera); }
+  function draw(dt) { resize(); U.uTime.value += still ? 0 : dt; const k = still ? 1 : 1 - Math.exp(-dt * 4.2); cur += (goal - cur) * k; sx += (mx - sx) * k * .5; sy += (my - sy) * k * .5; blendWeather(still ? 1 : 1 - Math.exp(-dt * 1.3)); pillars.step(dt); pose(cur); renderer.render(scene, camera); }
   function loop(t) { raf = on ? requestAnimationFrame(loop) : 0; const dt = Math.min(.05, (t - last) / 1000 || .016); 
     // drop resolution on devices that cannot keep up
     if (last && t - last < 500) { slow += t - last; if (++count === 50) { if (slow / 50 > 24 && dpr > .8) { dpr = Math.max(.75, dpr * .8); renderer.setPixelRatio(dpr); vw = 0; } slow = count = 0; } } last = t; draw(dt); }
   if (!still) { raf = requestAnimationFrame(loop); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; } }, { passive: true }); }
   else { draw(0); addEventListener('resize', () => draw(0)); }
   return {
-    go(p) { goal = clamp(p); if (still) draw(0); }, jump(p) { goal = cur = clamp(p); U.uTime.value += 1; for (let i = 0; i < 2; i++) draw(.016); },
+    go(p) { goal = clamp(p, 0, 1.7); if (still) draw(0); }, jump(p) { goal = cur = clamp(p, 0, 1.7); U.uTime.value += 1; for (let i = 0; i < 2; i++) draw(.016); },
     weather(i) { wi = i; if (still) draw(0); },
+    // break or mend pillars; says how the house is doing
+    house(broken, firm) { Object.assign(pillars.st, { broken, firm }); if (still) draw(0); return pillars.down(); },
     run(v) { if (still || v === on) return; on = v; if (on && !raf) { last = 0; raf = requestAnimationFrame(loop); } },
   };
 }

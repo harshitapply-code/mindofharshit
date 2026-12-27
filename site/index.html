@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mind of Harshit</title>
-<meta name="claude:search" content="A scroll-driven 3D website where a glowing brain seen from above turns into a snowy mountain range, ending at a lamp-lit house. The visitor falls through cloud, changes the weather around the house, and opens a mind map of the first note, on keeping your internal environment constant. Warm dawn colours, optional sound. A personal knowledge site, digital garden or second brain.">
+<meta name="claude:search" content="A scroll-driven 3D website where a glowing brain seen from above turns into a snowy mountain range, with a lamp-lit house for each note. The visitor falls through cloud, changes the weather around one house, cracks the pillars holding up another, and opens a mind map of each note. Warm dawn colours, optional sound. A personal knowledge site, digital garden or second brain.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Eczar:wght@500;600&family=Mukta:wght@400;500;600&display=swap">
 <style>
@@ -15,9 +15,9 @@ p{margin:0;text-wrap:pretty}
 button{font:600 16px/1.2 Mukta,system-ui,sans-serif;min-height:44px;border:0;border-radius:24px;padding:10px 20px;cursor:pointer;color:var(--ink);background:#fff1e6}
 button:hover{background:#fff}
 :focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
-header{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:flex-end;padding:16px max(16px,4vw);pointer-events:none}
+header{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:flex-end;gap:10px;padding:16px max(16px,4vw);pointer-events:none}
 header button{pointer-events:auto}
-#journey{height:720vh;position:relative}
+#journey{height:1160vh;position:relative}
 #stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.6s}
 .ready canvas{opacity:1}
@@ -27,32 +27,39 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;
 .say p{margin-top:16px;font-size:19px;line-height:1.45;max-width:24rem}
 #s0{opacity:1;visibility:visible}
 #s2{color:var(--pale)}
-#s3{color:var(--pale);width:min(31rem,42vw)}
-#s3 blockquote{font-size:clamp(25px,2.7vw,38px);line-height:1.16}
-#s3 div{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
+#s3,#s4{color:var(--pale);width:min(31rem,42vw)}
+#s3 blockquote,#s4 blockquote{font-size:clamp(25px,2.7vw,38px);line-height:1.16}
+#s3 div,#s4 div{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
 #shade{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,rgba(59,33,56,.84),rgba(59,33,56,.72) 22%,rgba(59,33,56,.46) 40%,rgba(59,33,56,.18) 57%,rgba(59,33,56,.05) 68%,rgba(59,33,56,0) 80%)}
 #wait{position:absolute;left:max(20px,6vw);bottom:28px;font-size:16px}
 #after{background:var(--deep);color:var(--pale);position:relative;z-index:1}
 .band{padding:clamp(48px,7vw,104px) max(20px,6vw)}
 .wide{max-width:1240px;margin:auto}
-#note h2,#next h2{font-size:clamp(32px,4.4vw,52px);max-width:17em}
+.note h2,#next h2{font-size:clamp(32px,4.4vw,52px);max-width:17em}
+#s4 .chips{gap:8px}#s4 .chips button{padding:8px 16px}
+#s4 .chips button[aria-pressed=true]{background:transparent;color:var(--pale);box-shadow:inset 0 0 0 2px var(--pale);text-decoration:line-through}
+#s4 .plain{background:transparent;color:var(--pale);box-shadow:inset 0 0 0 2px var(--pale)}
+header a{pointer-events:auto;font-weight:600;color:var(--ink);background:#fff1e6;border-radius:24px;min-height:44px;padding:9px 20px;text-decoration:none}
+header a:hover{background:#fff}
+.note+.note{background:#5d2f4b;--soft:#7d4865;--leaf:#6d3a57}
+#next li a{color:inherit;display:block;padding:9px 0;line-height:1.3}
 .lead{font-size:19px;max-width:42rem;margin-top:18px}
-#map{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.15fr);gap:0 clamp(36px,6vw,96px);margin-top:48px;align-items:center}
-#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#map path{fill:none;stroke:var(--lamp);stroke-width:2;stroke-linecap:round;opacity:.65}
-#map path.on{opacity:1;stroke-width:4}
-#root{font:600 clamp(24px,2.5vw,34px)/1.1 Eczar,Georgia,serif;background:var(--lamp);color:var(--ink);border-radius:32px;padding:30px 26px;grid-row:1/5;position:relative;z-index:1}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.15fr);gap:0 clamp(36px,6vw,96px);margin-top:48px;align-items:center}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.map path{fill:none;stroke:var(--lamp);stroke-width:2;stroke-linecap:round;opacity:.65}
+.map path.on{opacity:1;stroke-width:4}
+.root{grid-column:1;font:600 clamp(24px,2.5vw,34px)/1.1 Eczar,Georgia,serif;background:var(--lamp);color:var(--ink);border-radius:32px;padding:30px 26px;grid-row:1/var(--end);position:relative;z-index:1}
 .br{display:contents}
 .br h3{font-size:22px;background:var(--soft);border-radius:22px;padding:14px 20px;position:relative;z-index:1}
 .leaves{display:grid;gap:12px;padding:16px 0;position:relative;z-index:1}
-.leaves button{text-align:left;background:#4b2c46;color:var(--pale);border-radius:22px}
+.leaves button{text-align:left;background:var(--leaf,#4b2c46);color:var(--pale);border-radius:22px}
 .leaves button:hover{background:#6a4260}
 .leaves button[aria-pressed=true]{background:var(--pale);color:var(--ink)}
-#tell{margin-top:36px;background:var(--pale);color:var(--ink);border-radius:32px;padding:clamp(24px,4vw,48px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:16px 48px;min-height:220px}
-#tell h3{font-size:clamp(26px,2.8vw,36px)}
-#tell p{font-size:18px;max-width:40rem}
-#tell small{display:block;margin-top:14px;font-size:15px}
-#tell a{color:inherit}
+.tell{margin-top:36px;background:var(--pale);color:var(--ink);border-radius:32px;padding:clamp(24px,4vw,48px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:16px 48px;min-height:220px}
+.tell h3{font-size:clamp(26px,2.8vw,36px)}
+.tell p{font-size:18px;max-width:40rem}
+.tell small{display:block;margin-top:14px;font-size:15px}
+.tell a{color:inherit}
 .fine{font-size:15px;margin-top:18px;opacity:.85}
 #next{background:#f3a27e;color:var(--ink)}
 #next ul{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
@@ -60,17 +67,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;
 #next h3{font-size:22px;margin-top:12px}
 footer{background:#f3a27e;color:var(--ink);padding:0 max(20px,6vw) 40px}
 @media(max-width:800px){
- .say,#s3{width:auto;right:20px;top:84px;transform:none}
+ .say,#s3,#s4{width:auto;right:20px;top:84px;transform:none}
  .say p{font-size:17px;margin-top:10px}
- #s3 blockquote{font-size:25px}#s3 p{margin-top:10px}#s3 div{margin-top:14px}
+ #s3 blockquote,#s4 blockquote{font-size:25px}#s3 p,#s4 p{margin-top:10px}#s3 div,#s4 div{margin-top:14px}
  #shade{background:linear-gradient(180deg,rgba(59,33,56,.9),rgba(59,33,56,.66) 44%,rgba(59,33,56,0) 66%)}
- #map{display:block;padding-left:26px}
- #root{margin-left:-26px}
+ .map{display:block;padding-left:26px}
+ .root{margin-left:-26px}
  .br{display:block;padding-top:26px}.leaves{padding:12px 0 0 26px}
- #tell{grid-template-columns:minmax(0,1fr)}
+ .tell{grid-template-columns:minmax(0,1fr)}
  #next ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:800px) and (max-height:700px){.say{top:68px}#s3 blockquote{font-size:22px}}
+@media(max-width:800px) and (max-height:700px){.say{top:68px}#s3 blockquote,#s4 blockquote{font-size:22px}}
 @media(prefers-reduced-motion:reduce){canvas{transition:none}}
 </style>
 </head>
@@ -82,66 +89,54 @@ footer{background:#f3a27e;color:var(--ink);padding:0 max(20px,6vw) 40px}
   <div id="shade"></div>
   <div class="say" id="s0"><h1>Mind of Harshit</h1><p>Everything I study gets a house up here. Scroll to come in.</p></div>
   <div class="say" id="s1"><h2>Go closer, and the folds turn into mountains.</h2></div>
-  <div class="say" id="s2"><h2>One lamp is lit so far.</h2><p>This is the first note.</p></div>
+  <div class="say" id="s2"><h2>Two lamps are lit so far.</h2><p>A trail joins them, because the ideas do too.</p></div>
   <div class="say" id="s3"><blockquote>In life, always remember: the external environment is unpredictable, so always keep your internal environment constant.</blockquote>
    <p id="line" aria-live="polite">Clear dawn outside. The lamp is lit.</p>
    <div><button id="weather">Change the weather</button></div></div>
-  <header><button id="sound" aria-pressed="false">Turn sound on</button></header>
+  <div class="say" id="s4"><blockquote>Life is a house built on six pillars.</blockquote>
+   <p>From Learned Excellence by Eric Potterat and Alan Eagle. Tap a pillar to crack it.</p>
+   <div class="chips" id="chips"></div>
+   <p id="state" aria-live="polite">All six pillars are standing.</p>
+   <div><button id="firm" class="plain">Weaken the foundation</button><button id="mend" class="plain" hidden>Rebuild</button></div></div>
+  <header><a href="#notes">Read the notes</a><button id="sound" aria-pressed="false">Turn sound on</button></header>
   <p id="wait" role="status">Waking up the mountains…</p>
  </div>
 </section>
 <div id="after">
-<section id="note" class="band"><div class="wide">
- <h2>The best advice I got in four years of psychology</h2>
- <p class="lead">I studied psychology for four years during my civil services, and this is the line that stayed with me. The weather outside changes without asking. The lamp inside is yours to keep. Tap any branch to see where the idea leads.</p>
- <div id="map"><svg aria-hidden="true"></svg><div id="root">Keep your internal environment constant</div></div>
- <div id="tell" aria-live="polite"></div>
- <p class="fine">The advice is Harshit’s note. The connections around it are a first draft for Harshit to check.</p>
-</div></section>
+<div id="notes"></div>
 <section id="next" class="band"><div class="wide">
  <h2>Four regions, mostly still under mist</h2>
  <ul id="regions"></ul>
 </div></section>
-<footer><div class="wide">Mind of Harshit. First prototype, with one house built.</div></footer>
+<footer><div class="wide">Mind of Harshit. First prototype, with two houses built.</div></footer>
 </div>
 </main>
 <script type="module">
 import { createWorld, weathers } from './world.js';
+import { notes, pillarNames } from './notes.js';
 const $ = q => document.querySelector(q), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-// ---- the mind map
-const map = [
-  ['The outer world', [
-    ['What is yours to steer', 'Epictetus opens his handbook by splitting life in two: some things are up to us, such as our judgements and choices, and some are not, such as our reputation and what others do. The advice starts from the same split.', 'Epictetus, Enchiridion, chapter 1'],
-    ['Where you place control', 'Julian Rotter described how people differ in where they think outcomes come from: their own actions, or luck and other people. He called it locus of control.', 'Rotter, 1966']]],
-  ['The body does it too', [
-    ['The same words, in biology', 'In the 1800s the physiologist Claude Bernard argued that keeping the internal environment steady is what lets an animal live a free and independent life. Your body holds its temperature so that you can walk into the snow.', 'Claude Bernard, 1865 onwards', 'https://pubmed.ncbi.nlm.nih.gov/18634840/'],
-    ['Homeostasis', 'Walter Cannon gave Bernard’s idea its name in 1926. It is active work: the body keeps adjusting so that what matters stays within range.', 'Walter Cannon, 1926', 'https://www.ncbi.nlm.nih.gov/books/NBK559138/']]],
-  ['Constant is not numb', [
-    ['Rethink, don’t bottle up', 'Gross and John compared two habits. Rethinking what a situation means went with higher well-being. Hiding what you feel went with lower well-being. So a constant inside does not mean a frozen face.', 'Gross and John, 2003', 'https://pubmed.ncbi.nlm.nih.gov/12916575/'],
-    ['The steady mind in the Gita', 'The Bhagavad Gita describes the sthitaprajna, a person of steady wisdom, whose mind is not shaken by sorrow and does not chase pleasure.', 'Bhagavad Gita 2.56']]],
-  ['Keep the lamp lit', [
-    ['Split the page', 'When something goes wrong, draw a line down a page. On the left, what you cannot change. On the right, what you can do today. Work only on the right.', 'A practice to try'],
-    ['Keep one thing fixed', 'Choose one small thing that happens every day whatever the day is like: a walk, ten pages, the same hour of sleep. On a bad day it is proof that the inside held.', 'A practice to try']]],
-];
-{ const box = $('#map'), svg = box.querySelector('svg'), tell = $('#tell');
-  map.forEach(([t, ls], i) => { const d = document.createElement('div'); d.className = 'br'; d.innerHTML = `<h3>${t}</h3><div class="leaves">${ls.map((l, j) => `<button id="leaf-${i}-${j}" data-k="${i},${j}" aria-pressed="false">${l[0]}</button>`).join('')}</div>`; box.append(d); });
+// ---- the notes and their mind maps
+$('#notes').innerHTML = notes.map(n => `<section id="${n.id}" class="band note"><div class="wide"><h2>${n.title}</h2><p class="lead">${n.lead}</p>
+ <div class="map" style="--end:${n.map.length + 1}"><svg aria-hidden="true"></svg><div class="root">${n.name}</div></div><div class="tell" aria-live="polite"></div><p class="fine">${n.fine}</p></div></section>`).join('');
+for (const { id, map, open } of notes) { const sec = document.getElementById(id), box = sec.querySelector('.map'), svg = box.querySelector('svg'), tell = sec.querySelector('.tell');
+  map.forEach(([t, ls], i) => { const d = document.createElement('div'); d.className = 'br'; d.innerHTML = `<h3>${t}</h3><div class="leaves">${ls.map((l, j) => `<button id="${id}-${i}-${j}" data-k="${i},${j}" aria-pressed="false">${l[0]}</button>`).join('')}</div>`; box.append(d); });
   let grown = false;
   const wire = () => { const o = box.getBoundingClientRect(), narrow = innerWidth <= 800, r = e => { const b = e.getBoundingClientRect(); return { l: b.left - o.left, r: b.right - o.left, t: b.top - o.top, b: b.bottom - o.top, y: (b.top + b.bottom) / 2 - o.top }; };
     const link = (a, b, on, d) => { const p = r(a), q = r(b), x = p.l + 13; return `<path class="${on ? 'on' : ''}" pathLength="1" data-d="${d}" d="${narrow ? `M${x} ${p.b}V${q.y - 14}Q${x} ${q.y} ${q.l} ${q.y}` : `M${p.r} ${p.y}C${(p.r + q.l) / 2} ${p.y} ${(p.r + q.l) / 2} ${q.y} ${q.l} ${q.y}`}"/>`; };
-    svg.innerHTML = [...box.querySelectorAll('.br')].map((b, i) => { const h = b.querySelector('h3'), ls = [...b.querySelectorAll('button')]; return link($('#root'), h, b.querySelector('[aria-pressed=true]'), i * 160) + ls.map((l, j) => link(h, l, l.ariaPressed === 'true', 500 + i * 160 + j * 120)).join(''); }).join(''); };
+    svg.innerHTML = [...box.querySelectorAll('.br')].map((b, i) => { const h = b.querySelector('h3'), ls = [...b.querySelectorAll('button')]; return link(box.querySelector('.root'), h, b.querySelector('[aria-pressed=true]'), i * 160) + ls.map((l, j) => link(h, l, l.ariaPressed === 'true', 500 + i * 160 + j * 120)).join(''); }).join(''); };
   const show = k => { const [i, j] = k.split(','), [t, body, src, url] = map[i][1][j]; box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
     tell.innerHTML = `<h3>${t}</h3><div><p>${body}</p><small>${url ? `<a href="${url}">${src}</a>` : src}</small></div>`; if (!still) tell.animate([{ opacity: .2, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' }); wire(); };
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { show(b.dataset.k); if (innerWidth <= 800) tell.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); } });
-  show('1,0'); const ro = new ResizeObserver(wire); ro.observe(box); document.fonts?.ready.then(wire);
+  show(open); const ro = new ResizeObserver(wire); ro.observe(box); document.fonts?.ready.then(wire);
   const io = new IntersectionObserver(es => { if (grown || still || !es[0].isIntersecting) return; grown = true; 
     svg.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = 1; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: +p.dataset.d, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = () => p.style.strokeDasharray = ''; });
     box.querySelectorAll('h3,.leaves button').forEach((e, i) => e.animate([{ transform: 'scale(.86)' }, { transform: 'none' }], { duration: 700, delay: 200 + i * 70, easing: 'cubic-bezier(.2,1.5,.4,1)' })); }, { threshold: .25 }); io.observe(box); }
 
 // ---- the four regions
-$('#regions').innerHTML = [['Mind and ideas', 'One house lit', 1, '20,96 62,40 84,62 112,18 150,66 168,50 200,96'], ['Tech and AI', 'Under mist', 0, '0,96 40,58 66,74 104,26 132,60 160,38 200,92'], ['Science', 'Under mist', 0, '6,96 50,34 78,60 98,46 138,14 166,58 200,96'], ['Skills', 'Under mist', 0, '0,96 34,62 74,22 96,50 124,36 156,64 200,96']]
-  .map(([n, s, lit, p]) => `<li><svg viewBox="0 0 200 110" aria-hidden="true"><polygon points="${p} 200,110 0,110" fill="${lit ? '#7a4560' : '#e08f74'}"/>${lit ? '<circle cx="104" cy="84" r="15" fill="#ffb65c" opacity=".35"/><path d="M94 90v-10l10-8 10 8v10z" fill="#ffe2b0"/>' : '<path d="M0 82q30-14 60-3t70-4 70 2v33H0z" fill="#f8bd9d"/>'}</svg><h3>${n}</h3><p>${s}</p></li>`).join('');
+$('#regions').innerHTML = [['Mind and ideas', 'Two houses lit', 1, '20,96 62,40 84,62 112,18 150,66 168,50 200,96'], ['Tech and AI', 'Under mist', 0, '0,96 40,58 66,74 104,26 132,60 160,38 200,92'], ['Science', 'Under mist', 0, '6,96 50,34 78,60 98,46 138,14 166,58 200,96'], ['Skills', 'Under mist', 0, '0,96 34,62 74,22 96,50 124,36 156,64 200,96']]
+  .map(([n, s, lit, p]) => `<li><svg viewBox="0 0 200 110" aria-hidden="true"><polygon points="${p} 200,110 0,110" fill="${lit ? '#7a4560' : '#e08f74'}"/>${lit ? '<circle cx="70" cy="88" r="15" fill="#ffb65c" opacity=".35"/><path d="M60 94v-10l10-8 10 8v10z" fill="#ffe2b0"/><circle cx="134" cy="84" r="15" fill="#ffb65c" opacity=".35"/><path d="M124 82l10-8 10 8v4h-2v7h-3v-7h-4v7h-3v-7h-4v7h-2v-7h-2z" fill="#ffe2b0"/>' : '<path d="M0 82q30-14 60-3t70-4 70 2v33H0z" fill="#f8bd9d"/>'}</svg><h3>${n}</h3><p>${s}</p>${notes.filter(x => x.region === n).map(x => `<a href="#${x.id}">${x.name}</a>`).join('')}</li>`).join('');
 
 let progress = 0, past = false;
 // ---- sound, made in the browser: wind, a fire, a far bell
@@ -157,12 +152,24 @@ $('#sound').onclick = async e => { const b = e.currentTarget;
     await snd.x.resume(); snd.on = !snd.on; level(); b.textContent = snd.on ? 'Turn sound off' : 'Turn sound on'; b.setAttribute('aria-pressed', snd.on);
   } catch { b.textContent = 'Sound is not available'; } };
 
+// ---- the pillars
+let cracked = Array(6).fill(false), firm = true;
+$('#chips').innerHTML = pillarNames.map((n, i) => `<button id="pillar-${i}" data-i="${i}" aria-pressed="false">${n}</button>`).join('');
+function pillars() { const n = cracked.filter(Boolean).length, down = n > (firm ? 2 : 0), which = pillarNames.filter((_, i) => cracked[i]); world?.house(cracked, firm);
+  document.querySelectorAll('#chips button').forEach((b, i) => b.setAttribute('aria-pressed', cracked[i]));
+  $('#state').textContent = down ? (firm ? `${n} pillars are gone. That is too many, even for a strong foundation.` : 'With a weak foundation, one break brought it all down.') : n ? `${which.join(' and ')} cracked. The foundation still holds the house up.` : firm ? 'All six pillars are standing.' : 'It stands for now, but one crack will be enough.';
+  $('#firm').textContent = firm ? 'Weaken the foundation' : 'Strengthen the foundation'; $('#mend').hidden = !n; if (down) thud(); }
+$('#chips').onclick = e => { const b = e.target.closest('button'); if (b) { cracked = cracked.map((v, i) => i === +b.dataset.i ? !v : v); pillars(); } };
+$('#firm').onclick = () => { firm = !firm; pillars(); };
+$('#mend').onclick = () => { cracked = Array(6).fill(false); firm = true; pillars(); $('#firm').focus({ preventScroll: true }); };
+function thud() { if (!snd?.on) return; const { x, out } = snd, o = x.createOscillator(), g = x.createGain(), t = x.currentTime + .55; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(34, t + .35); g.gain.setValueAtTime(0, x.currentTime); g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g).connect(out); o.start(t); o.stop(t + .7); }
+
 // ---- scroll
-const J = $('#journey'), says = [[-1, 0, .1, .17], [.2, .25, .33, .38], [.57, .63, .74, .8], [.86, .94, 2, 3]].map((r, i) => [$('#s' + i), r]);
+const J = $('#journey'), says = [[-1, 0, .1, .17], [.2, .25, .33, .38], [.57, .63, .74, .8], [.86, .94, 1.08, 1.13], [1.46, 1.55, 8, 9]].map((r, i) => [$('#s' + i), r]);
 let world;
-function scroll() { const len = J.offsetHeight - innerHeight; progress = clamp(scrollY / len); const was = past; past = scrollY > len + innerHeight * .9; if (was !== past) level();
+function scroll() { const len = J.offsetHeight - innerHeight; progress = clamp(scrollY / len) * 1.7; const was = past; past = scrollY > len + innerHeight * .9; if (was !== past) level();
   for (const [e, [a, b, c, d]] of says) { const o = clamp((progress - a) / (b - a)) * (1 - clamp((progress - c) / (d - c))); e.style.opacity = o; e.style.visibility = o > .01 ? 'visible' : 'hidden'; }
-  $('#shade').style.opacity = Math.max(clamp((progress - .84) / .1), .72 * clamp((progress - .57) / .06) * (1 - clamp((progress - .74) / .06))); if (world) { world.run(!past); world.go(progress); } }
+  $('#shade').style.opacity = Math.max(clamp((progress - .84) / .1) * (1 - clamp((progress - 1.08) / .08)), clamp((progress - 1.44) / .1), .72 * clamp((progress - .57) / .06) * (1 - clamp((progress - .74) / .06))); if (world) { world.run(!past); world.go(progress); } }
 addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); scroll();
 $('#weather').onclick = () => { wi = (wi + 1) % weathers.length; world?.weather(wi); $('#line').textContent = weathers[wi].line; snd?.wind.gain.setTargetAtTime(.3 + weathers[wi].wind * .6, snd.x.currentTime, 1.2); };
 try { world = await createWorld($('#c'), { still }); world.jump(progress); scroll(); $('#wait').remove(); }

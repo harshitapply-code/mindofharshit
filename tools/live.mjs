@@ -6,7 +6,15 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === 'error' && bad.push(m.text()));
 await p.goto(`http://localhost:${s.address().port}/`); await p.waitForSelector('html.ready');
 await p.click('#sound'); console.log('sound:', await p.textContent('#sound'));
-for (let i = 0; i <= 10; i++) { await p.evaluate(i => { const j = document.querySelector('#journey'); scrollTo(0, i / 10 * (j.offsetHeight - innerHeight)); }, i); await p.waitForTimeout(350); }
+const go = async q => { await p.evaluate(q => { const j = document.querySelector('#journey'); scrollTo(0, q / 1.7 * (j.offsetHeight - innerHeight)); }, q); await p.waitForTimeout(300); };
+for (let q = 0; q <= 1; q += .2) await go(q);
 for (let i = 0; i < 4; i++) { await p.click('#weather'); console.log(await p.textContent('#line')); }
-for (const l of await p.$$('.leaves button')) { await l.click(); await p.waitForTimeout(60); console.log('leaf:', await p.textContent('#tell h3')); }
+for (const q of [1.2, 1.4, 1.7]) await go(q);
+const say = async id => { await p.click(id); await p.waitForTimeout(120); console.log(id, '->', await p.textContent('#state')); };
+for (const id of ['#pillar-0', '#pillar-3', '#pillar-5', '#mend', '#firm', '#pillar-2']) await say(id);
+await p.waitForTimeout(3500); await p.screenshot({ path: 'shots/live-fallen.png' });
+await say('#mend'); await p.waitForTimeout(3500); await p.screenshot({ path: 'shots/live-rebuilt.png' });
+const leaves = await p.$$('.leaves button'); let ok = 0;
+for (const l of leaves) { await l.click(); if ((await l.textContent()) === await l.evaluate(b => b.closest('section').querySelector('.tell h3').textContent)) ok++; } console.log('leaves opening the right text:', ok, 'of', leaves.length);
+await p.click('.tell a[href="#inner-weather"]'); await p.waitForTimeout(300); console.log('trail link lands at', await p.evaluate(() => Math.round(document.querySelector('#inner-weather').getBoundingClientRect().top)));
 console.log('errors:', bad.length ? bad : 'none'); await b.close(); s.close();
