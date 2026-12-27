@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { END, LANTERNS, STEP, lanterns } from './notes.js';
 import { homes, sun, trail } from './place.js';
 const place = homes[0], place2 = homes[1];
 
@@ -181,6 +182,16 @@ export async function createWorld(canvas, { still = false } = {}) {
       o.position.set(x, y - .1, z); o.scale.setScalar(.42 + r() * .5); o.rotation.y = r() * 6; o.updateMatrix(); m.setMatrixAt(k++, o.matrix); }
     m.count = k; m.frustumCulled = false; m.name = 'near'; scene.add(m); }
 
+  // ---- sky lanterns, one for each quote from the book
+  const lamps = lanterns.map((_, i) => { const m = new THREE.Mesh(join([paint(new THREE.CylinderGeometry(.42, .3, .78, 10, 1, true), 0xffb25e, .82), paint(new THREE.SphereGeometry(.42, 10, 4, 0, 6.2832, 0, 1.5708).scale(1, .42, 1).translate(0, .39, 0), 0xffc274, .7), paint(new THREE.CylinderGeometry(.31, .31, .05, 10, 1, true).translate(0, -.4, 0), 0x7d4a37)]), solid); m.frustumCulled = false; m.visible = false; m.rotation.y = i; scene.add(m); return m; });
+  const F = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
+  function float(p, tall) { camera.matrixWorld.extractBasis(X, Y, F); const time = U.uTime.value;
+    lamps.forEach((m, i) => { const t = (p - LANTERNS - i * STEP) / STEP; m.visible = t > -1.6 && p > LANTERNS - .2; if (!m.visible) return;
+      // wait below, rise into view, then drift off to join the others
+      const past = clamp(t - .35, 0, 9), away = 1 - Math.exp(-past * .7), d = 5.4 + past * 1.9, spread = [.36, -.08, .22, .44, .04, .3, -.04, .4, .14][i % 9], lift = [.7, 1, .35, .9, .6, 1.1, .3, .5, .85][i % 9];
+      const x = away * d * lerp(spread, spread * .9 - .14, tall), y = (t < -.35 ? (t + .35) * 3.4 : 0) + away * d * lift * lerp(.3, .13, tall);
+      m.position.copy(camera.position).addScaledVector(F, -d).addScaledVector(X, x + Math.sin(time * .4 + i * 2) * .07).addScaledVector(Y, y - .1 + Math.sin(time * .6 + i) * .06); m.rotation.y = i + time * .08; m.rotation.z = Math.sin(time * .5 + i) * .05; }); }
+
   // ---- lights, trails, smoke, snow: soft points
   const points = (pos, a, vs, fs, blending = THREE.AdditiveBlending) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 1));
     const m = new THREE.Points(g, mat('attribute float a;varying float v;uniform float uTime,uMorph,uPx,uWind,uSnow;' + vs, AIR + 'varying float v;uniform float uSnow;' + fs, { transparent: true, depthWrite: false, blending })); m.frustumCulled = false; scene.add(m); return m; };
@@ -192,6 +203,7 @@ export async function createWorld(canvas, { still = false } = {}) {
     for (let i = 2; i < trail.length - 3; i++) { const [x, z] = trail[i]; pos.push(x, sample(peaks.h, x, z) + .16, z); a.push(.46); }
     points(pos, a, ...LAMP);
     // these belong to the upper room, so they fall and rise with it
+    lamps.forEach(m => m.add(points([0, -.1, .1], [3.6], ...LAMP)));
     pillars.top.add(points([-1, .5, .85, -.35, .5, .85, .35, .5, .85, 1, .5, .85, 0, .1, 1], [1, 1, 1, 1, 3], ...LAMP)); }
   { const pos = [], a = [], c = new THREE.Vector3(.6, 2.5, -.1).applyMatrix4(house.matrixWorld); for (let i = 0; i < 26; i++) { pos.push(c.x, c.y, c.z); a.push(i / 26); }
     points(pos, a, `void main(){float t=fract(a+uTime*.045);vec3 q=position+vec3(t*t*1.8*uWind+sin(t*7.+uTime*.3)*.14*t,t*2.7,sin(t*5.+a*9.)*.16*t);vec4 p=viewMatrix*vec4(q,1.);v=t;gl_PointSize=min(uPx*(.2+t*1.1)/-p.z,uPx*.3);gl_Position=projectionMatrix*p;}`,
@@ -213,7 +225,8 @@ export async function createWorld(canvas, { still = false } = {}) {
   const keys = [ // progress, position, target
     [0, V(0, 330, 128), V(0, 8, 0)], [.2, V(-6, 250, 120), V(-2, 8, 6)], [.4, V(H.x - 14, 78, H.z + 26), V(H.x, 8, H.z - 8)],
     [.55, at(-38, 12, 23), at(0, 0, 4)], [.72, at(-21, 6, 8.5), at(8, 0, 4.5)], [.87, at(-9.5, 2.2, 2.7), at(4, 0, 2.6)], [1, at(-7.4, .6, 1.5), at(4, .2, 2.3)], [1.08, at(-7.5, .75, 1.55), at(4, .25, 2.3)],
-    [1.24, at(-13, 3, 12), H.clone().lerp(H2, .55).setY(H.y + 1)], [1.4, at2(-19, 5, 7.5), at2(3, 0, 1.8)], [1.6, at2(-8.6, .4, 1.7), at2(4, .2, 2)], [1.7, at2(-8.4, .4, 1.6), at2(4, .2, 2)]];
+    [1.24, at(-13, 3, 12), H.clone().lerp(H2, .55).setY(H.y + 1)], [1.4, at2(-19, 5, 7.5), at2(3, 0, 1.8)], [1.6, at2(-8.6, .4, 1.7), at2(4, .2, 2)], [1.72, at2(-8.4, .4, 1.6), at2(4, .2, 2)],
+    [LANTERNS - .06, at2(-15, 13, 5), at2(8, 11, 3)], [END, at2(-19, 17, 1), at2(8, 15.5, 3)]];
   const curve = i => new THREE.CatmullRomCurve3(keys.map(k => k[i]), false, 'centripetal'), cp = curve(1), ct = curve(2), P = new THREE.Vector3(), T = new THREE.Vector3();
   let goal = 0, cur = 0, wi = 0, mx = 0, my = 0, sx = 0, sy = 0, vw = 0, vh = 0;
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === vw && h === vh) return; vw = w; vh = h; renderer.setSize(w, h, false); camera.aspect = w / h; U.uAspect.value = w / h; }
@@ -227,11 +240,12 @@ export async function createWorld(canvas, { still = false } = {}) {
     const time = U.uTime.value; P.x += (sx * 14 + Math.sin(time * .16) * 5) * far; P.addScaledVector(R, sx * .5 * (1 - far)); P.y += -sy * .25 * (1 - far);
     camera.position.copy(P); camera.lookAt(T); camera.fov = 38 + (1 - far) * (8 + tall * 8);
     // leave room for words: picture sits right on wide screens, low on tall ones
-    const wide = 1 - tall; camera.setViewOffset(vw, vh, -vw * .17 * wide * lerp(1, .8, 1 - far), -vh * .09 * tall * lerp(1, .9, 1 - far), vw, vh); camera.updateProjectionMatrix();
+    const wide = 1 - tall; camera.setViewOffset(vw, vh, -vw * .17 * wide * lerp(1, .8, 1 - far), -vh * .09 * tall * lerp(1, .9, 1 - far), vw, vh); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); float(p, tall);
     U.uMorph.value = smooth(.32, .46, p); U.uVeil.value = smooth(.2, .37, p) * (1 - smooth(.41, .57, p));
     scene.getObjectByName('near').visible = house.visible = pillars.group.visible = U.uMorph.value > .9; U.uPx.value = vh * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
-  function blendWeather(k) { const w = weathers[wi]; for (const [u, c] of [['uTop', w.top], ['uLow', w.low], ['uSun', w.sun], ['uShade', w.shade]]) U[u].value.lerp(rgb(c), k); for (const [u, c] of [['uFog', w.fog], ['uSnow', w.snow], ['uWind', w.wind]]) U[u].value = lerp(U[u].value, c, k); }
+  function blendWeather(k) { const w = weathers[cur > LANTERNS - .16 ? 2 : wi]; // lanterns fly at dusk
+     for (const [u, c] of [['uTop', w.top], ['uLow', w.low], ['uSun', w.sun], ['uShade', w.shade]]) U[u].value.lerp(rgb(c), k); for (const [u, c] of [['uFog', w.fog], ['uSnow', w.snow], ['uWind', w.wind]]) U[u].value = lerp(U[u].value, c, k); }
   let last = 0, slow = 0, count = 0, raf = 0, on = true;
   function draw(dt) { resize(); U.uTime.value += still ? 0 : dt; const k = still ? 1 : 1 - Math.exp(-dt * 4.2); cur += (goal - cur) * k; sx += (mx - sx) * k * .5; sy += (my - sy) * k * .5; blendWeather(still ? 1 : 1 - Math.exp(-dt * 1.3)); pillars.step(dt); pose(cur); renderer.render(scene, camera); }
   function loop(t) { raf = on ? requestAnimationFrame(loop) : 0; const dt = Math.min(.05, (t - last) / 1000 || .016); 
@@ -240,7 +254,7 @@ export async function createWorld(canvas, { still = false } = {}) {
   if (!still) { raf = requestAnimationFrame(loop); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; } }, { passive: true }); }
   else { draw(0); addEventListener('resize', () => draw(0)); }
   return {
-    go(p) { goal = clamp(p, 0, 1.7); if (still) draw(0); }, jump(p) { goal = cur = clamp(p, 0, 1.7); U.uTime.value += 1; for (let i = 0; i < 2; i++) draw(.016); },
+    go(p) { goal = clamp(p, 0, END); if (still) draw(0); }, jump(p) { goal = cur = clamp(p, 0, END); U.uTime.value += 1; for (let i = 0; i < 2; i++) draw(.016); },
     weather(i) { wi = i; if (still) draw(0); },
     // break or mend pillars; says how the house is doing
     house(broken, firm) { Object.assign(pillars.st, { broken, firm }); if (still) draw(0); return pillars.down(); },
