@@ -188,7 +188,7 @@ export async function createWorld(canvas, { still = false } = {}) {
   function float(p, tall) { camera.matrixWorld.extractBasis(X, Y, F); const time = U.uTime.value;
     lamps.forEach((m, i) => { const t = (p - LANTERNS - i * STEP) / STEP; m.visible = t > -1.6 && p > LANTERNS - .2; if (!m.visible) return;
       // wait below, rise into view, then drift off to join the others
-      const past = clamp(t - .35, 0, 9), away = 1 - Math.exp(-past * .7), d = 5.4 + past * 1.9, spread = [.36, -.08, .22, .44, .04, .3, -.04, .4, .14][i % 9], lift = [.7, 1, .35, .9, .6, 1.1, .3, .5, .85][i % 9];
+      const past = Math.max(0, t - .35), away = 1 - Math.exp(-past * .7), d = 5.4 + 19 * (1 - Math.exp(-past * .11)), spread = -.1 + .52 * ((i * .7549 + .6) % 1), lift = .2 + 1.05 * ((i * .5698 + .5) % 1);
       const x = away * d * lerp(spread, spread * .9 - .14, tall), y = (t < -.35 ? (t + .35) * 3.4 : 0) + away * d * lift * lerp(.3, .13, tall);
       m.position.copy(camera.position).addScaledVector(F, -d).addScaledVector(X, x + Math.sin(time * .4 + i * 2) * .07).addScaledVector(Y, y - .1 + Math.sin(time * .6 + i) * .06); m.rotation.y = i + time * .08; m.rotation.z = Math.sin(time * .5 + i) * .05; }); }
 
@@ -203,7 +203,7 @@ export async function createWorld(canvas, { still = false } = {}) {
     for (let i = 2; i < trail.length - 3; i++) { const [x, z] = trail[i]; pos.push(x, sample(peaks.h, x, z) + .16, z); a.push(.46); }
     points(pos, a, ...LAMP);
     // these belong to the upper room, so they fall and rise with it
-    lamps.forEach(m => m.add(points([0, -.1, .1], [3.6], ...LAMP)));
+    lamps.forEach(m => m.add(points([0, -.1, .1], [2.7], ...LAMP)));
     pillars.top.add(points([-1, .5, .85, -.35, .5, .85, .35, .5, .85, 1, .5, .85, 0, .1, 1], [1, 1, 1, 1, 3], ...LAMP)); }
   { const pos = [], a = [], c = new THREE.Vector3(.6, 2.5, -.1).applyMatrix4(house.matrixWorld); for (let i = 0; i < 26; i++) { pos.push(c.x, c.y, c.z); a.push(i / 26); }
     points(pos, a, `void main(){float t=fract(a+uTime*.045);vec3 q=position+vec3(t*t*1.8*uWind+sin(t*7.+uTime*.3)*.14*t,t*2.7,sin(t*5.+a*9.)*.16*t);vec4 p=viewMatrix*vec4(q,1.);v=t;gl_PointSize=min(uPx*(.2+t*1.1)/-p.z,uPx*.3);gl_Position=projectionMatrix*p;}`,

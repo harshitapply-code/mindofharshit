@@ -55,6 +55,8 @@ header a:hover{background:#fff}
 .br small{display:block;font:400 16px/1.35 Mukta,system-ui,sans-serif;margin-top:4px}
 .q{font-size:clamp(28px,3.3vw,46px)!important}
 footer{padding:0 max(20px,6vw) 40px}
+@media(min-width:801px) and (max-width:1099px){.map{align-items:start}.br h3{margin-top:16px}}
+@media(min-width:1100px){.map{grid-template-columns:minmax(0,.62fr) minmax(0,.8fr) minmax(0,2fr)!important;column-gap:56px!important}.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}.many button{height:100%}}
 @media(max-width:800px){
  .say,#s3,#s4{width:auto;right:20px;top:84px;transform:none}
  .say p{font-size:17px;margin-top:10px}
@@ -100,18 +102,20 @@ const $ = q => document.querySelector(q), still = matchMedia('(prefers-reduced-m
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 // ---- the mind map: sources, and the quotes that came from them
+$('#journey').style.height = `${Math.round(100 + END * 570)}vh`; // grows with the quotes
 const visit = at => { const j = $('#journey'); scrollTo({ top: at / END * (j.offsetHeight - innerHeight), behavior: still ? 'auto' : 'smooth' }); };
 { const box = $('.map'), svg = box.querySelector('svg'); box.style.setProperty('--end', sources.length + 1);
-  sources.forEach((s, i) => { const d = document.createElement('div'); d.className = 'br'; d.innerHTML = `<h3>${s.name}<small>${s.by}</small></h3><div class="leaves">${s.quotes.map((q, j) => `<button id="quote-${i}-${j}" data-at="${q.at}">${q.text}</button>`).join('')}</div>`; box.append(d); });
+  sources.forEach((s, i) => { const d = document.createElement('div'); d.className = 'br'; d.innerHTML = `<h3>${s.name}<small>${s.by}</small></h3><div class="leaves${s.quotes.length > 6 ? ' many' : ''}">${s.quotes.map((q, j) => `<button id="quote-${i}-${j}" data-at="${q.at}">${q.text}</button>`).join('')}</div>`; box.append(d); });
   box.onclick = e => { const b = e.target.closest('button'); if (b) visit(+b.dataset.at); };
   let grown = false;
   const wire = () => { const o = box.getBoundingClientRect(), narrow = innerWidth <= 800, r = e => { const b = e.getBoundingClientRect(); return { l: b.left - o.left, r: b.right - o.left, b: b.bottom - o.top, y: (b.top + b.bottom) / 2 - o.top }; };
     const link = (a, b, d) => { const p = r(a), q = r(b), x = p.l + 13; return `<path pathLength="1" data-d="${d}" d="${narrow ? `M${x} ${p.b}V${q.y - 14}Q${x} ${q.y} ${q.l} ${q.y}` : `M${p.r} ${p.y}C${(p.r + q.l) / 2} ${p.y} ${(p.r + q.l) / 2} ${q.y} ${q.l} ${q.y}`}"/>`; };
-    svg.innerHTML = [...box.querySelectorAll('.br')].map((b, i) => { const h = b.querySelector('h3'); return link($('.root'), h, i * 180) + [...b.querySelectorAll('button')].map((l, j) => link(h, l, 500 + i * 180 + j * 90)).join(''); }).join(''); };
+    svg.innerHTML = [...box.querySelectorAll('.br')].map((b, i) => { const h = b.querySelector('h3'); const ls = [...b.querySelectorAll('button')], two = ls[1] && Math.abs(r(ls[1]).y - r(ls[0]).y) < 40 && r(ls[1]).l > r(ls[0]).r; // in two columns, the right one grows from the left
+      return link($('.root'), h, i * 180) + ls.map((l, j) => link(two && j % 2 ? ls[j - 1] : h, l, 500 + i * 180 + j * 50)).join(''); }).join(''); };
   wire(); const ro = new ResizeObserver(wire); ro.observe(box); document.fonts?.ready.then(wire);
   const io = new IntersectionObserver(es => { if (grown || still || !es[0].isIntersecting) return; grown = true;
     svg.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = 1; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: +p.dataset.d, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = () => p.style.strokeDasharray = ''; });
-    box.querySelectorAll('h3,.leaves button').forEach((e, i) => e.animate([{ transform: 'scale(.86)' }, { transform: 'none' }], { duration: 700, delay: 200 + i * 60, easing: 'cubic-bezier(.2,1.5,.4,1)' })); }, { threshold: .2 }); io.observe(box); }
+    box.querySelectorAll('h3,.leaves button').forEach((e, i) => e.animate([{ transform: 'scale(.86)' }, { transform: 'none' }], { duration: 700, delay: 200 + i * 35, easing: 'cubic-bezier(.2,1.5,.4,1)' })); }, { threshold: .1 }); io.observe(box); }
 $('header').insertAdjacentHTML('beforebegin', lanterns.map((q, i) => `<div class="say light" id="lantern-${i}"><blockquote class="q">${q.text}</blockquote><p>${q.by}</p></div>`).join(''));
 
 let progress = 0, past = false;

@@ -4,7 +4,22 @@ export const LANTERNS = 2, STEP = .1;
 export const sources = [
   { name: 'My civil services years', by: 'Advice I was given', quotes: [{ text: 'The external environment is unpredictable. Always keep your internal environment constant.', at: 1.03 }] },
   { name: 'Learned Excellence', by: 'Eric Potterat and Alan Eagle', quotes: [{ text: 'Life is a house built on six pillars.', at: 1.65 }] },
-  { name: 'Psycho-Cybernetics', by: 'Maxwell Maltz', lanterns: true, quotes: [
+  { name: 'Psycho-Cybernetics 365', by: 'Maxwell Maltz and Matt Furey', lanterns: true, quotes: [
+    'You don’t have a confidence problem. You have a starting problem.',
+    'Answer what matters. Let the rest wait.',
+    'Give yourself the first and last hour of the day.',
+    'When did you last take a walk without your phone?',
+    'You can’t feel anxious while your muscles are relaxed.',
+    'Your brain trusts pictures over words.',
+    'Can’t stop replaying a conversation? Breathe in deep, let it go.',
+    'Delay your first reaction. Pause.',
+    'Would you trust an angry surgeon? Then why walk into your own important moments agitated?',
+    'Your mind plays scary movies. And you believe every one.',
+    'The choker makes excuses. The closer says “it’s on me”.',
+    'Don’t leave your comfort zone. Expand it.',
+    'A crisis can either make you or break you.',
+    'Trying too hard can push your goal away.',
+    'Forget 20-year goals. Start with today.',
     'A mind full of past mistakes dims your light. Gratitude turns it back on.',
     'Stop forcing the difficult task. Picture it first.',
     'Stuck on a decision? Ask: what have you got to lose?',
